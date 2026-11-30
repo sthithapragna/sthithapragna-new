@@ -1,0 +1,29 @@
+name: site
+
+on:
+  push:
+    branches: [main]
+    paths: ["app/**", "tools/deploy.py", ".github/workflows/site.yml"]
+  workflow_dispatch:
+
+permissions:
+  id-token: write # lets the job ask GitHub for an OIDC token
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production # the only place the deploy role trusts
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/collect-github-deploy
+          aws-region: us-east-1
+          mask-aws-account-id: true
+
+      - name: Deploy the storefront
+        run: python3 tools/deploy.py
+        env:
+          COLLECT_SUFFIX: ${{ vars.COLLECT_SUFFIX }}

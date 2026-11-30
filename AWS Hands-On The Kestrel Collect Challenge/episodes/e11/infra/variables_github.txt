@@ -9,3 +9,15 @@ variable "github_repo" {
   type        = string
   default     = "kestrel-collect"
 }
+
+variable "github_owner_id" {
+  description = "Your GitHub user or organisation's numeric ID; empty for a repository created before 15 July 2026"
+  type        = string
+  default     = ""
+}
+
+variable "github_repo_id" {
+  description = "Your repository's numeric ID; empty for a repository created before 15 July 2026"
+  type        = string
+  default     = ""
+}

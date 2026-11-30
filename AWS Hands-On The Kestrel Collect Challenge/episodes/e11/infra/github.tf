@@ -4,6 +4,14 @@ resource "aws_iam_openid_connect_provider" "github" {
   client_id_list = ["sts.amazonaws.com"]
 }
 
+# Repositories created after 15 July 2026 put numeric IDs in the OIDC sub
+# claim: repo:OWNER@OWNER_ID/REPO@REPO_ID. Older ones use repo:OWNER/REPO,
+# so leave the two IDs empty for an older repository.
+locals {
+  github_owner_sub = var.github_owner_id == "" ? "repo:${var.github_owner}" : "repo:${var.github_owner}@${var.github_owner_id}"
+  github_repo_sub  = var.github_repo_id == "" ? "${local.github_owner_sub}/${var.github_repo}" : "${local.github_owner_sub}/${var.github_repo}@${var.github_repo_id}"
+}
+
 # Who may assume the role: a token from GitHub, for our repositories.
 data "aws_iam_policy_document" "github_trust" {
   statement {
@@ -23,7 +31,7 @@ data "aws_iam_policy_document" "github_trust" {
     condition {
       test     = "StringLike"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.github_owner}/*"]
+      values   = ["${local.github_owner_sub}/*"]
     }
   }
 }
