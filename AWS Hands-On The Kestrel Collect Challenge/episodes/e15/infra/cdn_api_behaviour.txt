@@ -1,0 +1,37 @@
+# ---- add near the other data blocks in cdn.tf ----
+data "aws_cloudfront_cache_policy" "disabled" {
+  name = "Managed-CachingDisabled"
+}
+
+# Everything the browser sent, except Host: API Gateway needs its own.
+data "aws_cloudfront_origin_request_policy" "all_except_host" {
+  name = "Managed-AllViewerExceptHostHeader"
+}
+
+# ---- add inside resource "aws_cloudfront_distribution" "storefront", after the S3 origin ----
+  origin {
+    origin_id   = "api"
+    domain_name = replace(aws_apigatewayv2_api.http.api_endpoint, "https://", "")
+
+    custom_origin_config {
+      http_port              = 80
+      https_port             = 443
+      origin_protocol_policy = "https-only"
+      origin_ssl_protocols   = ["TLSv1.2"]
+    }
+  }
+
+# ---- add inside the distribution, after default_cache_behavior ----
+  # /api/* goes to API Gateway: never cached, and no edge function, so the
+  # deep-link rule from episode 05 can't turn /api/stores into index.html.
+  ordered_cache_behavior {
+    path_pattern               = "/api/*"
+    target_origin_id           = "api"
+    viewer_protocol_policy     = "https-only"
+    allowed_methods            = ["GET", "HEAD", "OPTIONS", "PUT", "POST", "PATCH", "DELETE"]
+    cached_methods             = ["GET", "HEAD"]
+    compress                   = true
+    cache_policy_id            = data.aws_cloudfront_cache_policy.disabled.id
+    origin_request_policy_id   = data.aws_cloudfront_origin_request_policy.all_except_host.id
+    response_headers_policy_id = data.aws_cloudfront_response_headers_policy.security.id
+  }

@@ -1,0 +1,4 @@
+  cors_configuration {
+    allow_origins = ["*"]
+    allow_methods = ["GET"]
+  }

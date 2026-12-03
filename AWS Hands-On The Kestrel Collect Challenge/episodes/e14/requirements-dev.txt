@@ -1,0 +1,4 @@
+boto3==1.43.114
+tzdata==2026.5
+pytest==9.1.1
+moto[dynamodb]==5.2.4
