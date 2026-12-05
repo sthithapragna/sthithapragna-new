@@ -1,0 +1,9 @@
+# One group per store. Someone in staff-0023 works at Leeds. The groups ride
+# in the access token, so API Gateway hands them to our code with every call.
+resource "aws_cognito_user_group" "staff" {
+  for_each = toset(["0001", "0023", "0047", "0088", "0131", "0190", "9999"])
+
+  name         = "staff-${each.key}"
+  description  = "Staff at store ${each.key}"
+  user_pool_id = aws_cognito_user_pool.users.id
+}

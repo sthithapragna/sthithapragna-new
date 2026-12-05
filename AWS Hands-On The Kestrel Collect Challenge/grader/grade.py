@@ -348,6 +348,140 @@ def check_1_5(site, args):
     return r
 
 
+# ---------------------------------------------------------------- 2.1
+
+OPEN_ROUTES = [("GET", "/api/health"), ("GET", "/api/stores")]
+SAMPLE_ID = "01ARZ3NDEKTSV4RRFFQ69G5FAV"
+SIGNED_IN_ROUTES = [
+    ("GET", "/api/stores/0023/slots?date={today}"),
+    ("GET", "/api/bookings"),
+    ("POST", "/api/bookings"),
+    ("GET", f"/api/bookings/{SAMPLE_ID}"),
+    ("DELETE", f"/api/bookings/{SAMPLE_ID}"),
+    ("GET", "/api/staff/stores/0023/bookings?date={today}"),
+    ("POST", f"/api/staff/bookings/{SAMPLE_ID}/status"),
+    ("POST", "/api/assistant/messages"),
+    ("POST", "/api/uploads"),
+    ("POST", "/api/basket/from-photo"),
+    ("POST", "/api/feedback"),
+]
+FAKE_TOKEN = ("Bearer eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9."
+              "eyJzdWIiOiJncmFkZXIiLCJleHAiOjk5OTk5OTk5OTl9.c2lnbmF0dXJl")
+
+
+def check_2_1(site, args):
+    r = Result("2.1", "Every route except health and the store list needs sign-in")
+    for method, path in OPEN_ROUTES:
+        res = fetch(f"https://{site}{path}", method)
+        if res.status == 200:
+            r.ok(f"{method} {path} is open (200)")
+        else:
+            r.fail(f"{method} {path} should be open to anyone but answered {show(res)}")
+    today = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+    missing = []
+    for method, path in SIGNED_IN_ROUTES:
+        path = path.format(today=today)
+        body = b"{}" if method in ("POST", "PUT", "PATCH") else None
+        headers = {"Content-Type": "application/json"} if body else None
+        res = fetch(f"https://{site}{path}", method, headers, body)
+        if res.status == 404:
+            missing.append(f"{method} {path.split('?')[0]}")
+            continue
+        if res.status not in (401, 403):
+            r.fail(f"{method} {path} answered {show(res)} with no token: anyone can call it")
+            continue
+        forged = fetch(f"https://{site}{path}", method, {**(headers or {}), "Authorization": FAKE_TOKEN}, body)
+        if forged.status not in (401, 403):
+            r.fail(f"{method} {path} accepted a forged token ({show(forged)})")
+        else:
+            r.ok(f"{method} {path.split('?')[0]} refuses no token and a forged one ({res.status}, {forged.status})")
+    if missing:
+        r.ok(f"not built yet (404): {', '.join(missing)}")
+    return r
+
+
+# ---------------------------------------------------------------- 2.2
+
+def claims(token):
+    """Read a JWT's payload. No signature check: the API does that; we only need the groups."""
+    try:
+        part = token.split(".")[1]
+        return json.loads(base64.urlsafe_b64decode(part + "=" * (-len(part) % 4)))
+    except (IndexError, ValueError):
+        return {}
+
+
+def staff_of(token):
+    return {g.removeprefix("staff-") for g in claims(token).get("cognito:groups", []) if g.startswith("staff-")}
+
+
+def api(site, token, method, path, body=None):
+    headers = {"Authorization": f"Bearer {token}"}
+    data = None
+    if body is not None:
+        headers["Content-Type"] = "application/json"
+        data = json.dumps(body).encode()
+    res = fetch(f"https://{site}{path}", method, headers, data)
+    try:
+        res.json = json.loads(res.body or b"null")
+    except ValueError:
+        res.json = None
+    return res
+
+
+def check_2_2(site, args):
+    r = Result("2.2", "Customers see only their own bookings; staff only their store")
+    a, b = os.environ.get("GRADER_TOKEN_A"), os.environ.get("GRADER_TOKEN_B")
+    if not (a and b):
+        r.skip = ("set GRADER_TOKEN_A and GRADER_TOKEN_B to two customers' access tokens: sign in "
+                  "as each, then copy \"access\" from kestrel.tokens in the browser's session storage")
+        return r
+    mine = api(site, a, "GET", "/api/bookings")
+    if mine.status != 200 or not isinstance(mine.json, list):
+        r.fail(f"customer A's GET /api/bookings answered {show(mine)}: is the token current (an hour)?")
+        return r
+    if not mine.json:
+        r.skip = "customer A has no bookings: book any slot as A, then run this again"
+        return r
+    b_stores = staff_of(b)
+    # Prefer a booking at a store where B isn't staff: there B must be refused.
+    target = next((x for x in mine.json if x["store_id"] not in b_stores), mine.json[0])
+    booking, store = target["booking_id"], target["store_id"]
+
+    if store in b_stores:
+        r.ok(f"customer B works at store {store}, so may see A's booking there: not tested")
+    else:
+        res = api(site, b, "GET", f"/api/bookings/{booking}")
+        if res.status in (403, 404):
+            r.ok(f"B asking for A's booking gets {res.status}")
+        else:
+            r.fail(f"B asked for A's booking {booking} and got {show(res)}: anyone signed in can read it")
+        res = api(site, b, "POST", f"/api/staff/bookings/{booking}/status", {"status": "PICKING"})
+        if res.status in (403, 404):
+            r.ok(f"B moving A's order on gets {res.status}")
+        elif res.status == 200:
+            r.fail("B changed the status of A's booking")
+        else:
+            r.ok(f"B moving A's order on gets {res.status} (route not built yet?)" if res.status == 404 else
+                 f"B moving A's order on gets {res.status}")
+        listed = api(site, b, "GET", "/api/bookings")
+        if listed.status == 200 and any(x.get("booking_id") == booking for x in listed.json or []):
+            r.fail("A's booking appears in B's list of bookings")
+        else:
+            r.ok("A's booking isn't in B's list")
+
+    day = target.get("store_day", "#").split("#")[1] or target["slot_start"][:10]
+    a_stores = staff_of(a)
+    for who, token, stores in (("A", a, a_stores), ("B", b, b_stores)):
+        other = next((s for s in ("9999", "0001", "0023") if s not in stores), None)
+        res = api(site, token, "GET", f"/api/staff/stores/{other}/bookings?date={day}")
+        if res.status in (403, 404):
+            r.ok(f"{who} asking for store {other}'s orders gets {res.status}")
+        else:
+            r.fail(f"{who} doesn't work at store {other} but read its orders ({show(res)})")
+    return r
+
+
 # ---------------------------------------------------------------- the levels
 
 # The episode that adds each check. The course folder only publishes checks
@@ -365,8 +499,8 @@ def not_yet(num, title, episode):
 
 LEVELS = {
     1: [check_1_1, check_1_2, check_1_3, check_1_4, check_1_5],
-    2: [not_yet("2.1", "Every route except health and the store list needs sign-in", 16),
-        not_yet("2.2", "Customers see only their own bookings; staff only their store", 17),
+    2: [check_2_1,
+        check_2_2,
         not_yet("2.3", "Slots correct in UK time, across a clock change", 20),
         not_yet("2.4", "A slot never takes more bookings than its capacity", 18),
         not_yet("2.5", "A booking and its slot's count succeed or fail together", 19),
