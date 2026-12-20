@@ -482,6 +482,384 @@ def check_2_2(site, args):
     return r
 
 
+# ---------------------------------------------------------------- 2.3
+
+UK_STORE = "0023"
+
+
+def utc_now():
+    return datetime.datetime.now(datetime.timezone.utc)
+
+
+def last_sunday(year, month):
+    end = datetime.date(year, month, 31)
+    return end - datetime.timedelta(days=(end.weekday() + 1) % 7)
+
+
+def uk_offset(instant):
+    """How far UK time is ahead of UTC at an instant: one hour from 01:00 UTC on the
+    last Sunday in March to 01:00 UTC on the last Sunday in October. Written out,
+    because Python on Windows has no time zone database without an extra package."""
+    utc = datetime.timezone.utc
+    one = datetime.time(1, tzinfo=utc)
+    starts = datetime.datetime.combine(last_sunday(instant.year, 3), one)
+    ends = datetime.datetime.combine(last_sunday(instant.year, 10), one)
+    return datetime.timedelta(hours=1 if starts <= instant < ends else 0)
+
+
+def uk_time(slot_start):
+    t = datetime.datetime.strptime(slot_start, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc)
+    return t + uk_offset(t)
+
+
+def slots_wrong(day, slots):
+    """What's wrong with one day's slots, in words, or None."""
+    try:
+        times = [uk_time(x["slot_start"]) for x in slots]
+    except (KeyError, TypeError, ValueError):
+        return f"{day:%a %d %b}: the slots don't look like 2026-10-24T08:00:00Z"
+    expected = [f"{day} {hour:02}:00" for hour in range(8, 20)]
+    got = [t.strftime("%Y-%m-%d %H:%M") for t in times]
+    if got == expected:
+        return None
+    if not got:
+        return f"{day:%a %d %b}: no slots"
+    return (f"{day:%a %d %b}: {len(got)} slots from {times[0]:%H:%M} to {times[-1]:%H:%M} UK time"
+            f"{'' if times[0].date() == day else ' on ' + format(times[0], '%a %d %b')}, "
+            "not 12 from 08:00 to 19:00")
+
+
+def check_2_3(site, args):
+    r = Result("2.3", "Slots correct in UK time, across a clock change")
+    a = os.environ.get("GRADER_TOKEN_A")
+    if not a:
+        r.skip = "set GRADER_TOKEN_A (see 2.2): slots need a signed-in customer"
+        return r
+    now = utc_now()
+    today = (now + uk_offset(now)).date()
+    days = [today + datetime.timedelta(days=d) for d in range(7)]
+
+    by_day = {}
+    for day in days:
+        res = api(site, a, "GET", f"/api/stores/{UK_STORE}/slots?date={day}")
+        if res.status != 200 or not isinstance(res.json, list):
+            r.fail(f"GET /api/stores/{UK_STORE}/slots?date={day} answered {show(res)}")
+            continue
+        by_day[day] = [x.get("slot_start") for x in res.json]
+        wrong = slots_wrong(day, res.json)
+        if wrong:
+            r.fail(f"one day at a time: {wrong}")
+    if by_day and not r.fails:
+        r.ok(f"one day at a time: 12 slots from 08:00 to 19:00 UK time on each of the next 7 days")
+
+    week = api(site, a, "GET", f"/api/stores/{UK_STORE}/week")
+    if week.status == 404:
+        r.ok(f"GET /api/stores/{UK_STORE}/week: not built yet (404)")
+    elif week.status != 200 or not isinstance(week.json, list):
+        r.fail(f"GET /api/stores/{UK_STORE}/week answered {show(week)}")
+    else:
+        bad = 0
+        for entry in week.json:
+            try:
+                day = datetime.date.fromisoformat(entry["date"])
+                wrong = slots_wrong(day, entry["slots"])
+            except (KeyError, TypeError, ValueError):
+                wrong = f"an entry doesn't look like {{\"date\": \"{today}\", \"slots\": [...]}}"
+            if wrong:
+                bad += 1
+                r.fail(f"the week: {wrong}")
+            elif by_day.get(day) and [x["slot_start"] for x in entry["slots"]] != by_day[day]:
+                bad += 1
+                r.fail(f"the week: {day:%a %d %b} doesn't match the same day's slots asked for alone")
+        if not bad:
+            r.ok(f"the week: {len(week.json)} days, each 08:00 to 19:00 UK time, matching the days asked for alone")
+
+    noon = lambda d: datetime.datetime.combine(d, datetime.time(12, tzinfo=datetime.timezone.utc))
+    changes = [d for d in days[1:] if uk_offset(noon(d)) != uk_offset(noon(d - datetime.timedelta(days=1)))]
+    if changes:
+        r.ok(f"these 7 days include the clock change on {changes[0]:%A %d %B %Y}")
+    else:
+        year = today.year
+        upcoming = sorted(d for y in (year, year + 1) for d in (last_sunday(y, 3), last_sunday(y, 10)) if d > today)
+        r.ok(f"no clock change in the next 7 days, so this run can't test one; the next is "
+             f"{upcoming[0]:%A %d %B %Y}. Your unit tests must cover it (episode 20)")
+    return r
+
+
+# ---------------------------------------------------------------- 2.4
+
+TEST_STORE = "9999"
+RACE = 50
+ACTIVE = {"BOOKED", "PICKING", "READY"}
+NEXT_STATUS = {"BOOKED": "PICKING", "PICKING": "READY", "READY": "COLLECTED"}
+
+
+def collect(site, staff, booking):
+    """As test-store staff, move a test booking on to COLLECTED, so it stops
+    counting towards customer A's two bookings on the go."""
+    status = booking["status"]
+    while status in NEXT_STATUS:
+        res = api(site, staff, "POST", f"/api/staff/bookings/{booking['booking_id']}/status",
+                  {"status": NEXT_STATUS[status]})
+        if res.status != 200:
+            return f"moving {booking['booking_id']} on from {status} answered {show(res)}"
+        status = NEXT_STATUS[status]
+    return None
+
+
+def slot_orders(site, staff, slot_start):
+    res = api(site, staff, "GET", f"/api/staff/stores/{TEST_STORE}/bookings?date={slot_start[:10]}")
+    if res.status != 200 or not isinstance(res.json, list):
+        return None
+    return [x for x in res.json if x.get("slot_start") == slot_start]
+
+
+def empty_test_slot(site, customer, staff):
+    """The soonest test-store slot, still open for booking, that nobody has booked."""
+    now = datetime.datetime.now(datetime.timezone.utc)
+    soonest = (now + datetime.timedelta(minutes=75)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    for ahead in range(8):     # UTC days; the API refuses the ones outside its window
+        day = (now + datetime.timedelta(days=ahead)).date().isoformat()
+        res = api(site, customer, "GET", f"/api/stores/{TEST_STORE}/slots?date={day}")
+        if res.status != 200 or not isinstance(res.json, list):
+            continue
+        for slot in res.json:
+            if slot["slot_start"] >= soonest and slot["booked"] == 0 and slot["capacity"] >= 1:
+                if slot_orders(site, staff, slot["slot_start"]) == []:
+                    return slot
+    return None
+
+
+def test_store_setup(site, r):
+    """Customer A, test-store staff B and an empty test-store slot, or None (with r told why)."""
+    a, b = os.environ.get("GRADER_TOKEN_A"), os.environ.get("GRADER_TOKEN_B")
+    if not (a and b):
+        r.skip = "set GRADER_TOKEN_A and GRADER_TOKEN_B (see 2.2)"
+        return None
+    if TEST_STORE not in staff_of(b):
+        r.skip = (f"customer B must be staff at the test store: in Cognito add B to staff-{TEST_STORE}, "
+                  "sign in as B again, and copy B's new access token")
+        return None
+    mine = api(site, a, "GET", "/api/bookings")
+    if mine.status != 200 or not isinstance(mine.json, list):
+        r.fail(f"customer A's GET /api/bookings answered {show(mine)}: is the token current (an hour)?")
+        return None
+    if sum(x.get("status") in ACTIVE for x in mine.json) >= 2:
+        r.skip = "customer A already has 2 bookings on the go: use an account with at most one"
+        return None
+    slot = empty_test_slot(site, a, b)
+    if not slot:
+        r.skip = f"no empty slot at store {TEST_STORE} still open for booking (or B can't list its orders)"
+        return None
+    return a, b, slot
+
+
+def burst(count, request):
+    """Send count requests, all released at the same moment. Returns the responses."""
+    gate = threading.Barrier(count)
+    answers = [None] * count
+
+    def one(i):
+        try:
+            gate.wait(timeout=30)
+        except threading.BrokenBarrierError:
+            pass
+        answers[i] = request()
+
+    threads = [threading.Thread(target=one, args=(i,)) for i in range(count)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    return answers
+
+
+def race(site, token, method, path, body, count):
+    """Send count copies of one API request so they reach CloudFront together.
+
+    Each thread connects (DNS, TCP and TLS) first, waits at a barrier, and only
+    then sends its request. Connecting after the barrier spreads the requests
+    over a few hundred milliseconds on a small machine like CloudShell, which
+    is far longer than the gap a read-then-write race needs."""
+    gate = threading.Barrier(count)
+    answers = [None] * count
+    headers = {"User-Agent": USER_AGENT, "Accept-Encoding": "identity", "Accept": "*/*",
+               "Authorization": f"Bearer {token}"}
+    data = None
+    if body is not None:
+        headers["Content-Type"] = "application/json"
+        data = json.dumps(body).encode()
+
+    def one(i):
+        conn = None
+        try:
+            conn = http.client.HTTPSConnection(site, 443, timeout=TIMEOUT, context=ssl.create_default_context())
+            conn.connect()
+        except OSError as e:
+            conn = e
+        try:
+            gate.wait(timeout=60)
+        except threading.BrokenBarrierError:
+            pass
+        if isinstance(conn, Exception):
+            answers[i] = Response(None, {}, error=f"couldn't connect: {conn}")
+            return
+        try:
+            conn.request(method, path, body=data, headers=headers)
+            res = conn.getresponse()
+            got = Response(res.status, {k.lower(): v for k, v in res.getheaders()}, res.read(2_000_000))
+        except (OSError, http.client.HTTPException) as e:
+            got = Response(None, {}, error=f"couldn't connect: {e}")
+        finally:
+            conn.close()
+        try:
+            got.json = json.loads(got.body or b"null")
+        except ValueError:
+            got.json = None
+        answers[i] = got
+
+    threads = [threading.Thread(target=one, args=(i,)) for i in range(count)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    return answers
+
+
+def warm_up(site, token, slot_start, count):
+    """Start count copies of the function before a race. Without this, the one
+    copy left running by the setup answers the first request in milliseconds,
+    while the rest wait about half a second each for a fresh copy to start: by
+    then the race is over, and even a racy API looks safe. The answers don't
+    matter; the copies stay running for several minutes."""
+    burst(count, lambda: api(site, token, "GET", f"/api/stores/{TEST_STORE}/slots?date={slot_start[:10]}"))
+
+
+def tally(answers):
+    """"1 x 201, 49 x 409 (that slot is full)" """
+    kinds = {}
+    for x in answers:
+        why = x.json.get("error") if isinstance(x.json, dict) else None
+        key = f"{x.status} ({why})" if why else str(x.status or x.error)
+        kinds[key] = kinds.get(key, 0) + 1
+    return ", ".join(f"{n} x {k}" for k, n in sorted(kinds.items()))
+
+
+def slot_count(site, token, start):
+    res = api(site, token, "GET", f"/api/stores/{TEST_STORE}/slots?date={start[:10]}")
+    if res.status != 200 or not isinstance(res.json, list):
+        return None
+    return next((x["booked"] for x in res.json if x.get("slot_start") == start), None)
+
+
+def check_2_4(site, args):
+    r = Result("2.4", "A slot never takes more bookings than its capacity")
+    setup = test_store_setup(site, r)
+    if not setup:
+        return r
+    a, b, slot = setup
+    start, capacity = slot["slot_start"], slot["capacity"]
+    body = {"store_id": TEST_STORE, "slot_start": start}
+
+    # Fill all but one place, one booking at a time, so the race is for the last place.
+    for _ in range(capacity - 1):
+        res = api(site, a, "POST", "/api/bookings", body)
+        if res.status != 201:
+            r.fail(f"booking store {TEST_STORE}, {start} one at a time answered {show(res)}")
+            return r
+        problem = collect(site, b, res.json)
+        if problem:
+            r.fail(problem)
+            return r
+
+    # Now RACE requests for the last place, all released at the same moment,
+    # each with a copy of the function already running to answer it.
+    warm_up(site, a, start, RACE)
+    answers = race(site, a, "POST", "/api/bookings", body, RACE)
+    won = [x for x in answers if x.status == 201]
+    r.ok(f"{RACE} requests at once (after starting {RACE} copies of the function) for the last place "
+         f"at store {TEST_STORE}, {start}: {tally(answers)}")
+
+    orders = [x for x in slot_orders(site, b, start) or [] if x.get("status") != "CANCELLED"]
+    counted = slot_count(site, a, start)
+    if len(won) > 1:
+        r.fail(f"{len(won)} of them were booked: the last place went {len(won)} times")
+    elif not won:
+        r.fail("none of them was booked: exactly one should get the last place")
+    else:
+        r.ok("exactly one was booked")
+    if len(orders) > capacity:
+        r.fail(f"the slot holds {len(orders)} bookings, but its capacity is {capacity}")
+    if counted is not None and counted != len(orders):
+        r.fail(f"the slot's count says {counted} booked, but it holds {len(orders)} bookings")
+
+    # Tidy up: every test booking in that slot becomes COLLECTED.
+    for booking in orders:
+        problem = collect(site, b, booking)
+        if problem:
+            r.ok(f"tidying up: {problem}")
+            break
+    else:
+        r.ok(f"tidied up: {len(orders)} test bookings in that slot marked collected")
+    return r
+
+
+# ---------------------------------------------------------------- 2.5
+
+CANCELS = 20
+
+
+def check_2_5(site, args):
+    r = Result("2.5", "A booking and its slot's count succeed or fail together")
+    setup = test_store_setup(site, r)
+    if not setup:
+        return r
+    a, b, slot = setup
+    start = slot["slot_start"]
+    made = api(site, a, "POST", "/api/bookings", {"store_id": TEST_STORE, "slot_start": start})
+    if made.status != 201:
+        r.fail(f"booking store {TEST_STORE}, {start} answered {show(made)}")
+        return r
+    booking = made.json["booking_id"]
+    before = slot_count(site, a, start)
+
+    # The same customer cancels the same booking CANCELS times at once: a
+    # double tap, a retry, a second tab. One cancel must win, and only once.
+    path = f"/api/bookings/{booking}/cancel"
+    warm_up(site, a, start, CANCELS)
+    answers = race(site, a, "POST", path, None, CANCELS)
+    if all(x.status == 404 for x in answers):
+        r.skip = f"POST /api/bookings/{{id}}/cancel answered 404: cancelling isn't built yet (episode 19)"
+        collect(site, b, made.json)
+        return r
+    r.ok(f"{CANCELS} cancels at once for one booking at store {TEST_STORE}, {start}: {tally(answers)}")
+
+    after = api(site, a, "GET", f"/api/bookings/{booking}")
+    cancelled = after.status == 200 and isinstance(after.json, dict) and after.json.get("status") == "CANCELLED"
+    live = [x for x in slot_orders(site, b, start) or [] if x.get("status") != "CANCELLED"]
+    counted = slot_count(site, a, start)
+    wins = sum(x.status == 200 for x in answers)
+    if wins > 1:
+        r.fail(f"{wins} cancels succeeded for one booking")
+    if counted != len(live):
+        r.fail(f"the slot's count went from {before} to {counted}, but it holds {len(live)} "
+               f"bookings that aren't cancelled: some cancels gave the place back and then failed")
+    elif cancelled and wins == 1:
+        r.ok(f"exactly one cancel succeeded, and the slot's count went from {before} to {counted}")
+    elif not cancelled:
+        r.ok("no cancel got through, and nothing changed: the booking and the count still agree")
+
+    # Tidy up, and check that a cancel on its own works.
+    if not cancelled:
+        again = api(site, a, "POST", path)
+        if again.status == 200:
+            r.ok("a single cancel afterwards worked")
+        else:
+            r.fail(f"a single cancel afterwards answered {show(again)}")
+            collect(site, b, made.json)
+    return r
+
+
 # ---------------------------------------------------------------- the levels
 
 # The episode that adds each check. The course folder only publishes checks
@@ -501,9 +879,9 @@ LEVELS = {
     1: [check_1_1, check_1_2, check_1_3, check_1_4, check_1_5],
     2: [check_2_1,
         check_2_2,
-        not_yet("2.3", "Slots correct in UK time, across a clock change", 20),
-        not_yet("2.4", "A slot never takes more bookings than its capacity", 18),
-        not_yet("2.5", "A booking and its slot's count succeed or fail together", 19),
+        check_2_3,
+        check_2_4,
+        check_2_5,
         not_yet("2.6", "Excess requests are refused before they reach your code", 22),
         not_yet("2.7", "Other websites can't call the API from a customer's browser", 22)],
 }
