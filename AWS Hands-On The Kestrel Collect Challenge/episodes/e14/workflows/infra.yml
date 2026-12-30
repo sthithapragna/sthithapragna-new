@@ -2,10 +2,10 @@ name: infra
 
 on:
   pull_request:
-    paths: ["infra/**", "functions/**", "tools/build_api.py", ".github/workflows/infra.yml"]
+    paths: ["infra/**", ".github/workflows/infra.yml"]
   push:
     branches: [main]
-    paths: ["infra/**", "functions/**", "tools/build_api.py", ".github/workflows/infra.yml"]
+    paths: ["infra/**", ".github/workflows/infra.yml"]
   schedule:
     - cron: "17 6 * * *" # every morning: has anyone changed AWS by hand?
   workflow_dispatch:

@@ -1,0 +1,69 @@
+name: api
+
+# Tests run on every pull request, whatever it changes. From episode 21 the
+# "test" check is required before merging into main, and a required check
+# that never runs leaves a pull request waiting for ever. The deploy runs only
+# when the API's code reaches main, and only after the tests pass.
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths:
+      - "functions/**"
+      - "tests/**"
+      - "requirements-dev.txt"
+      - "pytest.ini"
+      - "tools/build_api.py"
+      - "tools/deploy_api.py"
+      - ".github/workflows/api.yml"
+  workflow_dispatch:
+
+# One run at a time per branch, in the order they started: two deploys of
+# main never overlap.
+concurrency:
+  group: api-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read # no AWS here: the tests use moto
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+
+      - name: Install the test tools
+        run: python -m pip install -r requirements-dev.txt
+
+      - name: Run the tests
+        run: python -m pytest -q
+
+  deploy-api:
+    needs: test # no green tests, no deploy
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment: production # the only place the deploy role trusts
+    permissions:
+      id-token: write # lets the job ask GitHub for an OIDC token
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/collect-github-deploy
+          aws-region: us-east-1
+          mask-aws-account-id: true
+
+      - name: Build, deploy and smoke-test the API
+        run: python tools/deploy_api.py

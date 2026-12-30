@@ -7,7 +7,9 @@
 
 Level 1 only reads: ordinary GET requests, the same as a browser. Level 2
 signs in as two customers you provide (GRADER_TOKEN_A and GRADER_TOKEN_B),
-and books slots only at the test store, 9999.
+and books slots only at the test store, 9999. Check 2.6 floods your site on
+purpose (about 3,000 requests at most), so your firewall should block this
+computer for a minute or two afterwards; it runs last for that reason.
 
 New checks arrive as the course goes on. Get them with:
 
@@ -27,6 +29,7 @@ import socket
 import ssl
 import sys
 import threading
+import time
 from html.parser import HTMLParser
 from urllib.parse import urljoin, urlsplit
 
@@ -864,7 +867,7 @@ def check_2_5(site, args):
 
 # The episode that adds each check. The course folder only publishes checks
 # for episodes that are live; the rest show as "arrives with episode NN".
-ARRIVES = {"2.1": 16, "2.2": 17, "2.4": 18, "2.5": 19, "2.3": 20}
+ARRIVES = {"2.1": 16, "2.2": 17, "2.4": 18, "2.5": 19, "2.3": 20, "2.7": 22, "2.6": 22, "3.9": 24, "3.1": 26, "3.2": 27, "3.3": 28, "3.4": 29, "3.5": 30}
 
 
 def not_yet(num, title, episode):
@@ -882,8 +885,9 @@ LEVELS = {
         check_2_3,
         check_2_4,
         check_2_5,
-        not_yet("2.6", "Excess requests are refused before they reach your code", 22),
-        not_yet("2.7", "Other websites can't call the API from a customer's browser", 22)],
+        not_yet("2.7", "Other websites can't call the API from a customer's browser", 22),
+        not_yet("2.6", "Excess requests are refused before they reach your code", 22)],     # last at Level 2: it floods the site, and this computer stays blocked for a minute
+    3: [not_yet("3.1", "Ask Kestrel answers from Kestrel's documents and names them; otherwise it hands over", 26), not_yet("3.2", "A changed document reaches the answers within 15 minutes, with no manual step", 27), not_yet("3.3", "Ask Kestrel books only for the signed-in customer, only after they confirm, and once", 28), not_yet("3.4", "No prompt makes Ask Kestrel reveal another customer's data or its instructions", 29), not_yet("3.5", "Harmful requests and personal data are filtered; ordinary grocery questions aren't", 30), not_yet("3.9", "Each customer has a daily AI spending limit, and each answer's cost is recorded", 24)],
 }
 
 
@@ -927,30 +931,36 @@ def main(argv=None):
     p.add_argument("--url", help="your site, for example https://kestrelcollect.com")
     p.add_argument("--level", type=int, default=1, help="1 to 4; each level includes the ones before")
     p.add_argument("--storage-url", help="your storage's own address, for requirement 1.2")
+    p.add_argument("--only", type=int, help="run just this level's checks (Level 3 without Level 2's flood)")
+    p.add_argument("--api-url", help="your API's own address (terraform output api_endpoint), for 2.6 and 2.7")
     args = p.parse_args(argv)
     if args.update:
         return update()
     if not args.url:
         p.error("--url is required (or use --update)")
+    if args.only:
+        args.level = args.only
     if args.level not in LEVELS and args.level > max(LEVELS):
         print(f"Level {args.level} checks arrive with Level {args.level}. When they're out, "
               "python grader/grade.py --update fetches them.")
         return 2
     site = site_from(args.url)
-    print(f"Kestrel Collect grader: Level {args.level}, https://{site}\n")
+    print(f"Kestrel Collect grader: Level {args.level}{' only' if args.only else ''}, https://{site}\n")
     results = []
-    for level in sorted(k for k in LEVELS if k <= args.level):
-        for check in LEVELS[level]:
-            res = check(site, args)
-            results.append(res)
-            print(f"{res.status} {res.num} {res.title}")
-            for msg in res.fails:
-                print(f"     x {msg}")
-            for msg in res.notes:
-                print(f"       {msg}")
-            if res.skip:
-                print(f"     - {res.skip}")
-            print()
+    levels = [args.only] if args.only else sorted(k for k in LEVELS if k <= args.level)
+    # The flood (2.6) runs after everything else: it gets this computer blocked for a minute.
+    last = [c for lv in levels for c in LEVELS[lv] if c.__name__ == "check_2_6"]
+    for check in [c for lv in levels for c in LEVELS[lv] if c not in last] + last:
+        res = check(site, args)
+        results.append(res)
+        print(f"{res.status} {res.num} {res.title}")
+        for msg in res.fails:
+            print(f"     x {msg}")
+        for msg in res.notes:
+            print(f"       {msg}")
+        if res.skip:
+            print(f"     - {res.skip}")
+        print()
     counts = {s: sum(r.status == s for r in results) for s in ("PASS", "FAIL", "SKIP")}
     print(f"{counts['PASS']} passed, {counts['FAIL']} failed, {counts['SKIP']} skipped")
     return 1 if counts["FAIL"] else 2 if counts["SKIP"] else 0
