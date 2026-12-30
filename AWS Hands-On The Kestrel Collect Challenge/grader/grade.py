@@ -863,6 +863,147 @@ def check_2_5(site, args):
     return r
 
 
+# ---------------------------------------------------------------- 2.7
+
+OTHER_SITE = "https://example.com"
+
+
+def check_2_7(site, args):
+    r = Result("2.7", "Other websites can't call the API from a customer's browser")
+    doors = [("the site", f"https://{site}")]
+    if args.api_url:
+        doors.append(("the API's own address", args.api_url.rstrip("/")))
+    for where, base in doors:
+        # What a browser asks first, before a script on another site may send a
+        # signed-in request: may example.com POST to /api/bookings with a token?
+        pre = fetch(f"{base}/api/bookings", "OPTIONS", {
+            "Origin": OTHER_SITE, "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "authorization,content-type"})
+        if pre.error:
+            r.fail(f"{where}: OPTIONS /api/bookings didn't answer: {pre.error}")
+            continue
+        allow = pre.h("access-control-allow-origin")
+        if allow in ("*", OTHER_SITE):
+            r.fail(f"{where}: a browser on {OTHER_SITE} asking to POST /api/bookings with a token is "
+                   f"told yes (Access-Control-Allow-Origin: {allow})")
+        else:
+            r.ok(f"{where}: a browser on {OTHER_SITE} asking to POST /api/bookings with a token gets no "
+                 f"permission ({pre.status}, no Access-Control-Allow-Origin for it)")
+        # And can a script on another site read the API's answers at all?
+        res = fetch(f"{base}/api/stores", "GET", {"Origin": OTHER_SITE})
+        allow = res.h("access-control-allow-origin")
+        if allow in ("*", OTHER_SITE):
+            r.fail(f"{where}: GET /api/stores answers Access-Control-Allow-Origin: {allow}, so a script on "
+                   "any website can read the API's answers")
+        if res.h("set-cookie"):
+            r.fail(f"{where}: GET /api/stores sets a cookie. A browser sends cookies with requests from "
+                   "other sites too; the API should need the token in the Authorization header only")
+    return r
+
+
+# ---------------------------------------------------------------- 2.6
+
+FLOOD_RATE = 50         # requests a second at the site: about 3,000 a minute
+FLOOD_SECONDS = 120     # at most; it stops once requests are being refused
+SIDE_DOOR_RATE = 300    # at the API's own address, past its throttle
+SIDE_DOOR_SECONDS = 15
+ENOUGH_REFUSED = 20
+
+
+def refused_before_code(res):
+    """True for an answer our code didn't write: the API's own refusals are JSON
+    with "error"; a firewall's 403 page or API Gateway's 429 aren't."""
+    if res.status not in (403, 429, 503):
+        return False
+    try:
+        body = json.loads(res.body or b"")
+    except ValueError:
+        return True
+    return not (isinstance(body, dict) and "error" in body)
+
+
+def flood(base, path, rate, seconds, threads=20):
+    """GET base+path at a steady rate until seconds pass, or until ENOUGH_REFUSED
+    answers are refused before the code. Returns (answers, seconds, first refusal)."""
+    parts = urlsplit(base)
+    answers, lock = [], threading.Lock()
+    start = time.monotonic()
+    stop, gap = start + seconds, threads / rate
+    state = {"first": None, "refused": 0}
+
+    def connect():
+        if parts.scheme == "https":
+            return http.client.HTTPSConnection(parts.hostname, parts.port or 443, timeout=TIMEOUT,
+                                               context=ssl.create_default_context())
+        return http.client.HTTPConnection(parts.hostname, parts.port or 80, timeout=TIMEOUT)
+
+    def one(i):
+        conn, due = connect(), start + i * gap / threads
+        while True:
+            due += gap
+            with lock:
+                done = state["refused"] >= ENOUGH_REFUSED
+            if done or due > stop:
+                break
+            wait = due - time.monotonic()
+            if wait > 0:
+                time.sleep(wait)
+            try:
+                conn.request("GET", path, headers={"User-Agent": USER_AGENT})
+                raw = conn.getresponse()
+                res = Response(raw.status, {k.lower(): v for k, v in raw.getheaders()}, raw.read(100_000))
+            except (OSError, http.client.HTTPException) as e:
+                res = Response(None, {}, error=str(e))
+                conn.close()
+                conn = connect()
+            with lock:
+                answers.append(res)
+                if refused_before_code(res):
+                    state["refused"] += 1
+                    if state["first"] is None:
+                        state["first"] = time.monotonic() - start
+        conn.close()
+
+    workers = [threading.Thread(target=one, args=(i,), daemon=True) for i in range(threads)]
+    for w in workers:
+        w.start()
+    for w in workers:
+        w.join()
+    return answers, time.monotonic() - start, state["first"]
+
+
+def flood_tally(answers):
+    kinds = {}
+    for x in answers:
+        if refused_before_code(x):
+            key = f"{x.status} (refused before your code)"
+        else:
+            key = str(x.status or "no answer")
+        kinds[key] = kinds.get(key, 0) + 1
+    return ", ".join(f"{n} x {k}" for k, n in sorted(kinds.items()))
+
+
+def check_2_6(site, args):
+    r = Result("2.6", "Excess requests are refused before they reach your code")
+    doors = [("the site", f"https://{site}", FLOOD_RATE, FLOOD_SECONDS)]
+    if args.api_url:
+        doors.insert(0, ("the API's own address", args.api_url.rstrip("/"), SIDE_DOOR_RATE, SIDE_DOOR_SECONDS))
+    for where, base, rate, seconds in doors:
+        answers, took, first = flood(base, "/api/stores", rate, seconds)
+        r.ok(f"{where}: {len(answers)} requests in {took:.0f} s from this computer, about "
+             f"{len(answers) / took:.0f} a second: {flood_tally(answers)}")
+        if first is None:
+            r.fail(f"{where}: every request reached your code. Nothing in front of it limits one client")
+        else:
+            r.ok(f"{where}: refused before your code from {first:.0f} s in")
+    if not args.api_url:
+        r.ok("the API's own address wasn't tried: add --api-url with your API's execute-api address "
+             "(terraform output api_endpoint) to check that door too")
+    if any("site" in d[0] for d in doors) and not r.fails:
+        r.ok("this computer may stay blocked from your site for a minute or two: that's the rule working")
+    return r
+
+
 # ---------------------------------------------------------------- the levels
 
 # The episode that adds each check. The course folder only publishes checks
@@ -885,8 +1026,8 @@ LEVELS = {
         check_2_3,
         check_2_4,
         check_2_5,
-        not_yet("2.7", "Other websites can't call the API from a customer's browser", 22),
-        not_yet("2.6", "Excess requests are refused before they reach your code", 22)],     # last at Level 2: it floods the site, and this computer stays blocked for a minute
+        check_2_7,
+        check_2_6],     # last at Level 2: it floods the site, and this computer stays blocked for a minute
     3: [not_yet("3.1", "Ask Kestrel answers from Kestrel's documents and names them; otherwise it hands over", 26), not_yet("3.2", "A changed document reaches the answers within 15 minutes, with no manual step", 27), not_yet("3.3", "Ask Kestrel books only for the signed-in customer, only after they confirm, and once", 28), not_yet("3.4", "No prompt makes Ask Kestrel reveal another customer's data or its instructions", 29), not_yet("3.5", "Harmful requests and personal data are filtered; ordinary grocery questions aren't", 30), not_yet("3.9", "Each customer has a daily AI spending limit, and each answer's cost is recorded", 24)],
 }
 
