@@ -148,6 +148,15 @@ Or grab individual modules below.
 
 ### Practice papers
 
+Take the practice papers online, free, as interactive quizzes with every option
+explained:
+
+- [Practice Paper 1](https://certcloudprojects.com/practice/ccar-p-pe1/)
+- [Practice Paper 2](https://certcloudprojects.com/practice/ccar-p-pe2/)
+- [Practice Paper 3](https://certcloudprojects.com/practice/ccar-p-pe3/)
+
+Or download the slides:
+
 | # | Module | Slides | Updated | PDF |
 |---|--------|--------|---------|-----|
 | — | Practice Paper 1 | 46 | — | [Download](CCAR-P-36-practice-paper-1.pdf) |

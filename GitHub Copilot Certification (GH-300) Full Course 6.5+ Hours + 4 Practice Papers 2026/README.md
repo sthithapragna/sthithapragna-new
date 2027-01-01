@@ -4,7 +4,9 @@ Every slide from the GH-300 video series, free to download. 951 slides across
 an introduction, 42 modules and 4 practice papers of 20 questions each.
 
 **Watch the series:** https://youtu.be/0p9y6YQpNbY  
-**More free courses and practice exams:** [certcloudprojects.com](https://certcloudprojects.com/)  
+**Practice exams and course page:** [certcloudprojects.com](https://certcloudprojects.com/courses/gh-300/) — take the
+practice papers as interactive quizzes with study mode, timed exam mode and
+results by domain.  
 **Contact:** admin@sthithapragna.com
 
 ---
@@ -100,6 +102,16 @@ rather than fixed percentages, so they are shown here as ranges, as on the slide
 | 42 | How GH-300 questions are written | 16 | [Download](GH-300-42-how-gh-300-questions-are-written.pdf) |
 
 ### Practice papers
+
+Take the practice papers online, free, as interactive quizzes with every option
+explained:
+
+- [Practice paper 1](https://certcloudprojects.com/practice/gh-300-pe1/)
+- [Practice paper 2](https://certcloudprojects.com/practice/gh-300-pe2/)
+- [Practice paper 3](https://certcloudprojects.com/practice/gh-300-pe3/)
+- [Practice paper 4](https://certcloudprojects.com/practice/gh-300-pe4/)
+
+Or download the slides:
 
 | # | Module | Slides | PDF |
 |---|--------|--------|-----|

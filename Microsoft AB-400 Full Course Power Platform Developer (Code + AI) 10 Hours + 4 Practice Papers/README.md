@@ -7,7 +7,9 @@ AB-400, Extending Microsoft Power Platform Solutions with Code and AI, replaced
 PL-400 in October 2026.
 
 **Watch the series:** _(link to follow)_  
-**More free courses and practice exams:** [certcloudprojects.com](https://certcloudprojects.com/)  
+**Practice exams and course page:** [certcloudprojects.com](https://certcloudprojects.com/courses/ab-400/) — take the
+practice papers as interactive quizzes with study mode, timed exam mode and
+results by domain.  
 **Contact:** admin@sthithapragna.com
 
 ---
@@ -99,6 +101,16 @@ rather than fixed percentages, so they are shown here as ranges, as on the slide
 | 48 | A case study, read the way the exam wants | 20 | [Download](AB-400-48-a-case-study-read-the-way-the-exam-wants.pdf) |
 
 ### Practice papers
+
+Take the practice papers online, free, as interactive quizzes with every option
+explained:
+
+- [Practice paper 1](https://certcloudprojects.com/practice/ab-400-pe1/)
+- [Practice paper 2](https://certcloudprojects.com/practice/ab-400-pe2/)
+- [Practice paper 3](https://certcloudprojects.com/practice/ab-400-pe3/)
+- [Practice paper 4](https://certcloudprojects.com/practice/ab-400-pe4/)
+
+Or download the slides:
 
 | # | Module | Slides | PDF |
 |---|--------|--------|-----|

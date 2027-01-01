@@ -146,6 +146,15 @@ Or grab individual modules below, grouped by exam domain.
 
 ### Practice exams
 
+Take the practice exams online, free, as interactive quizzes with every option
+explained:
+
+- [Practice Exam One](https://certcloudprojects.com/practice/ccao-f-pe1/)
+- [Practice Exam Two](https://certcloudprojects.com/practice/ccao-f-pe2/)
+- [Practice Exam Three](https://certcloudprojects.com/practice/ccao-f-pe3/)
+
+Or download the slides:
+
 | # | Module | Slides | Updated | PDF |
 |---|--------|--------|---------|-----|
 | — | Practice Exam One | 46 | ✅ 34 slides | [Download](CCAO-F-31-practice-exam-one.pdf) |
