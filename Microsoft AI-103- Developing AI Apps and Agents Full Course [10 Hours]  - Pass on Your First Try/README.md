@@ -89,6 +89,15 @@ fixed percentages, so the figures below are the ranges from the skills outline.
 
 ### Practice exams
 
+Take the practice exams online, free, as interactive quizzes with every option
+explained:
+
+- [Practice Exam 1](https://certcloudprojects.com/practice/ai-103-pe1/)
+- [Practice Exam 2](https://certcloudprojects.com/practice/ai-103-pe2/)
+- [Practice Exam 3](https://certcloudprojects.com/practice/ai-103-pe3/)
+
+Or download the slides:
+
 | # | Module | Slides | PDF |
 |---|--------|--------|-----|
 | — | Practice Exam 1 | 44 | [Download](AI-103-37-practice-exam-1.pdf) |

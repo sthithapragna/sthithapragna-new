@@ -83,6 +83,15 @@ Or grab individual modules below, grouped by exam domain with the official weigh
 
 ### Practice exams
 
+Take the practice exams online, free, as interactive quizzes with every option
+explained:
+
+- [Practice exam 1](https://certcloudprojects.com/practice/aib-c01-pe1/)
+- [Practice exam 2](https://certcloudprojects.com/practice/aib-c01-pe2/)
+- [Practice exam 3, and the trend read](https://certcloudprojects.com/practice/aib-c01-pe3/)
+
+Or download the slides:
+
 | # | Module | Slides | PDF |
 |---|--------|--------|-----|
 | — | Practice exam 1 | 43 | [Download](AIB-C01-37-practice-exam-1.pdf) |

@@ -91,6 +91,16 @@ Or grab individual modules below.
 
 ### Practice exams
 
+Take the practice exams online, free, as interactive quizzes with every option
+explained:
+
+- [Practice Exam - Domain 1](https://certcloudprojects.com/practice/sap-c02-pe1/)
+- [Practice Exam - Domain 2](https://certcloudprojects.com/practice/sap-c02-pe2/)
+- [Practice Exam - Domain 3](https://certcloudprojects.com/practice/sap-c02-pe3/)
+- [Practice Exam - Domain 4](https://certcloudprojects.com/practice/sap-c02-pe4/)
+
+Or download the slides:
+
 | # | Module | Slides | PDF |
 |---|--------|--------|-----|
 | — | Practice Exam - Domain 1 | 33 | [Download](SAP-C02-45-practice-exam-domain-1.pdf) |

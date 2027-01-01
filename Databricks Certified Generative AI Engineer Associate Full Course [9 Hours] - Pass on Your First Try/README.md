@@ -94,6 +94,15 @@ Or grab individual modules below.
 
 ### Practice exams
 
+Take the practice exams online, free, as interactive quizzes with every option
+explained:
+
+- [Practice Exam 1](https://certcloudprojects.com/practice/databricks-generative-ai-engineer-associate-pe1/)
+- [Practice Exam 2](https://certcloudprojects.com/practice/databricks-generative-ai-engineer-associate-pe2/)
+- [Practice Exam 3](https://certcloudprojects.com/practice/databricks-generative-ai-engineer-associate-pe3/)
+
+Or download the slides:
+
 | # | Module | Slides | PDF |
 |---|--------|--------|-----|
 | — | Practice Exam 1 | 54 | [Download](DBX-GAI-38-practice-exam-1.pdf) |

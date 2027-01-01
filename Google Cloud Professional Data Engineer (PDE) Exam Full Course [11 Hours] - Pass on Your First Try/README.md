@@ -94,6 +94,15 @@ Or grab individual modules below.
 
 ### Practice papers
 
+Take the practice papers online, free, as interactive quizzes with every option
+explained:
+
+- [Practice Paper 1](https://certcloudprojects.com/practice/google-cloud-professional-data-engineer-pe1/)
+- [Practice Paper 2](https://certcloudprojects.com/practice/google-cloud-professional-data-engineer-pe2/)
+- [Practice Paper 3](https://certcloudprojects.com/practice/google-cloud-professional-data-engineer-pe3/)
+
+Or download the slides:
+
 | # | Module | Slides | PDF |
 |---|--------|--------|-----|
 | — | Practice Paper 1 | 46 | [Download](PDE-43-practice-paper-1.pdf) |

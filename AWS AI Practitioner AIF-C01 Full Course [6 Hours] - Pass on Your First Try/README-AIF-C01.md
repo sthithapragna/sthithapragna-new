@@ -54,6 +54,15 @@ Or grab individual modules below.
 
 ### Exam Strategy & Practice
 
+Take the practice exams online, free, as interactive quizzes with every option
+explained:
+
+- [Practice Exam 1](https://certcloudprojects.com/practice/aif-c01-pe1/)
+- [Practice Exam 2](https://certcloudprojects.com/practice/aif-c01-pe2/)
+- [Practice Exam 3](https://certcloudprojects.com/practice/aif-c01-pe3/)
+
+Or download the slides:
+
 | # | Module | Slides | PDF |
 |---|--------|--------|-----|
 | 14 | How AWS Writes These Questions | 27 | [Download](https://github.com/sthithapragna/sthithapragna-new/blob/main/AWS%20AI%20Practitioner%20AIF-C01%20Full%20Course%20%5B6%20Hours%5D%20-%20Pass%20on%20Your%20First%20Try/AIF-C01-14-how-aws-writes-these-questions.pdf) |

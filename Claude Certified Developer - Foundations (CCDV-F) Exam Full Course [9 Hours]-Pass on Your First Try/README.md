@@ -70,6 +70,15 @@ domain index after it is the way in if you are revising one domain at a time.
 
 ### Practice papers
 
+Take the practice papers online, free, as interactive quizzes with every option
+explained:
+
+- [Practice Paper 1](https://certcloudprojects.com/practice/ccdv-f-july-2026-pe1/)
+- [Practice Paper 2](https://certcloudprojects.com/practice/ccdv-f-july-2026-pe2/)
+- [Practice Paper 3](https://certcloudprojects.com/practice/ccdv-f-july-2026-pe3/)
+
+Or download the slides:
+
 | # | Module | Domain | Slides | PDF |
 |---|--------|--------|--------|-----|
 | — | Practice Paper 1 | — | 41 | [Download](CCDV-F-34-practice-paper-1.pdf) |

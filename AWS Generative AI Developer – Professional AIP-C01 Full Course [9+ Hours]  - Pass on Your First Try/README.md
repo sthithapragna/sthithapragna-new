@@ -71,6 +71,15 @@ Or grab individual modules below.
 
 ### Practice exams
 
+Take the practice exams online, free, as interactive quizzes with every option
+explained:
+
+- [Practice Exam 1](https://certcloudprojects.com/practice/aip-c01-pe1/)
+- [Practice Exam 2](https://certcloudprojects.com/practice/aip-c01-pe2/)
+- [Practice Exam 3](https://certcloudprojects.com/practice/aip-c01-pe3/)
+
+Or download the slides:
+
 | # | Module | Slides | PDF |
 |---|--------|--------|-----|
 | — | Practice Exam 1 | 53 | [Download](AIP-C01-20-practice-exam-1.pdf) |

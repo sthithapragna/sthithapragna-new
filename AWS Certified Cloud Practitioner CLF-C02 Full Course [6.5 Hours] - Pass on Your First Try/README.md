@@ -70,6 +70,15 @@ Or grab individual modules below.
 
 ### Practice exams
 
+Take the practice exams online, free, as interactive quizzes with every option
+explained:
+
+- [Practice Exam 1](https://certcloudprojects.com/practice/clf-c02-pe1/)
+- [Practice Exam 2](https://certcloudprojects.com/practice/clf-c02-pe2/)
+- [Practice Exam 3](https://certcloudprojects.com/practice/clf-c02-pe3/)
+
+Or download the slides:
+
 | # | Module | Slides | PDF |
 |---|--------|--------|-----|
 | — | Practice Exam 1 | 44 | [Download](CLF-C02-24-practice-exam-1.pdf) |

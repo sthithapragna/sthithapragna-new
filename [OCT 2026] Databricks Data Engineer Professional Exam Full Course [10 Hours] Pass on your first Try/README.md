@@ -117,6 +117,17 @@ Or grab individual modules below, grouped by exam section with its weight.
 
 ### Practice exams
 
+Take the practice exams online, free, as interactive quizzes with every option
+explained:
+
+- [Practice exam 1](https://certcloudprojects.com/practice/databricks-data-engineer-professional-oct-2026-pe1/)
+- [Practice exam 2](https://certcloudprojects.com/practice/databricks-data-engineer-professional-oct-2026-pe2/)
+- [Practice exam 3](https://certcloudprojects.com/practice/databricks-data-engineer-professional-oct-2026-pe3/)
+- [Practice exam 4](https://certcloudprojects.com/practice/databricks-data-engineer-professional-oct-2026-pe4/)
+- [Practice exam 5](https://certcloudprojects.com/practice/databricks-data-engineer-professional-oct-2026-pe5/)
+
+Or download the slides:
+
 | # | Module | Slides | PDF |
 |---|--------|--------|-----|
 | — | Practice exam 1 | 43 | [Download](DBX-DEP-44-practice-exam-1.pdf) |

@@ -95,6 +95,15 @@ Or grab individual modules below.
 
 ### Practice exams
 
+Take the practice exams online, free, as interactive quizzes with every option
+explained:
+
+- [Practice exam 1](https://certcloudprojects.com/practice/databricks-data-engineer-associate-pe1/)
+- [Practice exam 2](https://certcloudprojects.com/practice/databricks-data-engineer-associate-pe2/)
+- [Practice exam 3](https://certcloudprojects.com/practice/databricks-data-engineer-associate-pe3/)
+
+Or download the slides:
+
 | # | Module | Slides | PDF |
 |---|--------|--------|-----|
 | — | Practice exam 1 | 53 | [Download](DBX-DEA-34-practice-exam-1.pdf) |

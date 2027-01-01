@@ -78,6 +78,16 @@ Or grab individual modules below.
 
 ### Practice exams
 
+Take the practice exams online, free, as interactive quizzes with every option
+explained:
+
+- [Practice exam 1](https://certcloudprojects.com/practice/kcna-pe1/)
+- [Practice exam 2](https://certcloudprojects.com/practice/kcna-pe2/)
+- [Practice exam 3](https://certcloudprojects.com/practice/kcna-pe3/)
+- [Practice exam 4](https://certcloudprojects.com/practice/kcna-pe4/)
+
+Or download the slides:
+
 | # | Module | Slides | PDF |
 |---|--------|--------|-----|
 | — | Practice exam 1 | 45 | [Download](KCNA-32-practice-exam-1.pdf) |

@@ -95,6 +95,15 @@ use them to budget study time, not to predict your score.
 
 ### Practice exams
 
+Take the practice exams online, free, as interactive quizzes with every option
+explained:
+
+- [Practice Exam 1](https://certcloudprojects.com/practice/terraform-associate-004-pe1/)
+- [Practice Exam 2](https://certcloudprojects.com/practice/terraform-associate-004-pe2/)
+- [Practice Exam 3](https://certcloudprojects.com/practice/terraform-associate-004-pe3/)
+
+Or download the slides:
+
 | # | Module | Slides | PDF |
 |---|--------|--------|-----|
 | — | Practice Exam 1 | 43 | [Download](Terraform-Associate-004-27-practice-exam-1.pdf) |

@@ -78,6 +78,15 @@ approximate figures, so they are shown here with a tilde, as on the slides.
 
 ### Practice exams
 
+Take the practice exams online, free, as interactive quizzes with every option
+explained:
+
+- [Practice exam 1](https://certcloudprojects.com/practice/google-cloud-generative-ai-leader-pe1/)
+- [Practice exam 2](https://certcloudprojects.com/practice/google-cloud-generative-ai-leader-pe2/)
+- [Practice exam 3](https://certcloudprojects.com/practice/google-cloud-generative-ai-leader-pe3/)
+
+Or download the slides:
+
 | # | Module | Slides | PDF |
 |---|--------|--------|-----|
 | — | Practice exam 1 | 46 | [Download](GAIL-31-practice-exam-1.pdf) |

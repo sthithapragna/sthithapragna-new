@@ -87,6 +87,15 @@ Or grab individual modules below.
 
 ### Practice exams
 
+Take the practice exams online, free, as interactive quizzes with every option
+explained:
+
+- [Practice exam 1](https://certcloudprojects.com/practice/mla-c02-pe1/)
+- [Practice exam 2](https://certcloudprojects.com/practice/mla-c02-pe2/)
+- [Practice exam 3](https://certcloudprojects.com/practice/mla-c02-pe3/)
+
+Or download the slides:
+
 | # | Module | Slides | PDF |
 |---|--------|--------|-----|
 | — | Practice exam 1 | 43 | [Download](MLA-C02-41-practice-exam-1.pdf) |

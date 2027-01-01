@@ -72,6 +72,16 @@ Or grab individual modules below.
 
 ### Practice exams
 
+Take the practice exams online, free, as interactive quizzes with every option
+explained:
+
+- [Practice Exam 1](https://certcloudprojects.com/practice/ccar-f-pe1/)
+- [Practice Exam 2](https://certcloudprojects.com/practice/ccar-f-pe2/)
+- [Practice Exam 3](https://certcloudprojects.com/practice/ccar-f-pe3/)
+- [Practice Exam 4](https://certcloudprojects.com/practice/ccar-f-pe4/)
+
+Or download the slides:
+
 | # | Module | Slides | PDF |
 |---|--------|--------|-----|
 | — | Practice Exam 1 | 44 | [Download](CCAR-F-21-practice-exam-1.pdf) |

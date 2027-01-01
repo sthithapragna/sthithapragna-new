@@ -96,6 +96,16 @@ The complete deck covers both videos. Individual modules are below — module nu
 
 ### Practice exams
 
+Take the practice exams online, free, as interactive quizzes with every option
+explained:
+
+- [Practice exam 1](https://certcloudprojects.com/practice/pmp-pe1/)
+- [Practice exam 2](https://certcloudprojects.com/practice/pmp-pe2/)
+- [Practice exam 3](https://certcloudprojects.com/practice/pmp-pe3/)
+- [Practice exam 4](https://certcloudprojects.com/practice/pmp-pe4/)
+
+Or download the slides:
+
 | # | Module | Slides | PDF |
 |---|--------|--------|-----|
 | — | Practice exam 1 | 45 | [Download](PMP-46-practice-exam-1.pdf) |

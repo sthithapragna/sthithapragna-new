@@ -71,6 +71,16 @@ Or grab individual modules below.
 
 ### Practice papers
 
+Take the practice papers online, free, as interactive quizzes with every option
+explained:
+
+- [Practice paper 1](https://certcloudprojects.com/practice/pcep-30-02-pe1/)
+- [Practice paper 2](https://certcloudprojects.com/practice/pcep-30-02-pe2/)
+- [Practice paper 3](https://certcloudprojects.com/practice/pcep-30-02-pe3/)
+- [Practice paper 4: final rehearsal](https://certcloudprojects.com/practice/pcep-30-02-pe4/)
+
+Or download the slides:
+
 | # | Module | Slides | PDF |
 |---|--------|--------|-----|
 | — | Practice paper 1 | 64 | [Download](PCEP-30-02-25-practice-paper-1.pdf) |
